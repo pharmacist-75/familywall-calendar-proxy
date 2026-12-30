@@ -2,7 +2,7 @@
 
 namespace FamilyWallCalendarProxy.Services;
 
-public interface IFamilyWallCalendarService
+public interface IFamilyWallCalendarService 
 {
     Task<Calendar> GetCalendarAsync(CancellationToken cancellationToken = default);
 }
