@@ -22,6 +22,8 @@ builder.Services
         })
     .RemoveAllLoggers();
 
+builder.Services.AddTransient<IFamilyWallCalendarService, FamilyWallCalendarService>();
+
 WebApplication app = builder.Build();
 
 app.MapGet("/", () => "Hello World!");
