@@ -1,6 +1,8 @@
 ﻿using FamilyWallCalendarProxy.Configuration;
 using FamilyWallCalendarProxy.Services;
 using Ical.Net;
+using Ical.Net.CalendarComponents;
+using Ical.Net.DataTypes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -38,7 +40,7 @@ public sealed class FamilyWallCalendarCacheTests
 
         Calendar result = await _cache.GetCalendarAsync();
 
-        Assert.That(result, Is.SameAs(calendar));
+        Assert.That(result, Is.EqualTo(calendar));
 
         await _calendarLoader.Received(1).GetCalendarAsync(Arg.Any<CancellationToken>());
     }
@@ -56,7 +58,7 @@ public sealed class FamilyWallCalendarCacheTests
 
         Calendar second = await _cache.GetCalendarAsync();
 
-        Assert.That(second, Is.SameAs(first));
+        Assert.That(second, Is.EqualTo(first));
 
         await _calendarLoader.Received(1).GetCalendarAsync(Arg.Any<CancellationToken>());
     }
@@ -77,8 +79,8 @@ public sealed class FamilyWallCalendarCacheTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(first, Is.SameAs(firstCalendar));
-            Assert.That(second, Is.SameAs(secondCalendar));
+            Assert.That(first, Is.EqualTo(firstCalendar));
+            Assert.That(second, Is.EqualTo(secondCalendar));
         }
 
         await _calendarLoader.Received(2).GetCalendarAsync(Arg.Any<CancellationToken>());
@@ -112,7 +114,7 @@ public sealed class FamilyWallCalendarCacheTests
 
         Calendar[] results = await Task.WhenAll(first, second);
 
-        Assert.That(results, Is.All.SameAs(calendar));
+        Assert.That(results, Is.All.EqualTo(calendar));
 
         await _calendarLoader.Received(1).GetCalendarAsync(Arg.Any<CancellationToken>());
     }
@@ -135,7 +137,7 @@ public sealed class FamilyWallCalendarCacheTests
 
         Calendar result = await _cache.GetCalendarAsync();
 
-        Assert.That(result, Is.SameAs(calendar));
+        Assert.That(result, Is.EqualTo(calendar));
 
         await _calendarLoader.Received(2).GetCalendarAsync(Arg.Any<CancellationToken>());
     }
@@ -162,7 +164,7 @@ public sealed class FamilyWallCalendarCacheTests
 
         Calendar beforeRetry = await _cache.GetCalendarAsync();
 
-        Assert.That(beforeRetry, Is.SameAs(firstCalendar));
+        Assert.That(beforeRetry, Is.EqualTo(firstCalendar));
 
         await _calendarLoader.Received(2).GetCalendarAsync(Arg.Any<CancellationToken>());
 
@@ -170,7 +172,7 @@ public sealed class FamilyWallCalendarCacheTests
 
         Calendar afterRetry = await _cache.GetCalendarAsync();
 
-        Assert.That(afterRetry, Is.SameAs(secondCalendar));
+        Assert.That(afterRetry, Is.EqualTo(secondCalendar));
 
         await _calendarLoader.Received(3).GetCalendarAsync(Arg.Any<CancellationToken>());
     }
@@ -200,21 +202,118 @@ public sealed class FamilyWallCalendarCacheTests
         await _calendarLoader.Received(1).GetCalendarAsync(cancellation.Token);
     }
 
-[Test]
-public async Task GetCalendarAsync_WhenUnexpectedErrorOccurs_PropagatesException()
-{
-    Calendar calendar = new();
-    InvalidOperationException exception = new("Unexpected error.");
+    [Test]
+    public async Task GetCalendarAsync_WhenUnexpectedErrorOccurs_PropagatesException()
+    {
+        Calendar calendar = new();
+        InvalidOperationException exception = new("Unexpected error.");
 
-    _calendarLoader.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns(calendar);
+        _calendarLoader.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns(calendar);
 
-    await _cache.GetCalendarAsync();
+        await _cache.GetCalendarAsync();
 
-    _timeProvider.Advance(TimeSpan.FromMinutes(15));
+        _timeProvider.Advance(TimeSpan.FromMinutes(15));
 
-    _calendarLoader.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<Calendar>(exception));
+        _calendarLoader.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<Calendar>(exception));
 
-    InvalidOperationException? result = Assert.ThrowsAsync<InvalidOperationException>(async () => await _cache.GetCalendarAsync());
+        InvalidOperationException? result = Assert.ThrowsAsync<InvalidOperationException>(async () => await _cache.GetCalendarAsync());
 
-    Assert.That(result, Is.SameAs(exception));
-}}
+        Assert.That(result, Is.SameAs(exception));
+    }
+
+    [Test]
+    public async Task GetCalendarAsync_ReturnsIndependentCalendarInstances()
+    {
+        Calendar calendar = new();
+
+        _calendarLoader.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns(calendar);
+
+        Calendar first = await _cache.GetCalendarAsync();
+        Calendar second = await _cache.GetCalendarAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(first, Is.Not.SameAs(calendar));
+            Assert.That(second, Is.Not.SameAs(calendar));
+            Assert.That(second, Is.Not.SameAs(first));
+        }
+    }
+
+    [Test]
+    public async Task GetCalendarAsync_WhenReturnedCalendarIsModified_PreservesCachedCalendar()
+    {
+        Calendar calendar = new();
+
+        calendar.Events.Add(new CalendarEvent
+        {
+            Uid = "test-event",
+            Summary = "Original title"
+        });
+
+        _calendarLoader.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns(calendar);
+
+        Calendar first = await _cache.GetCalendarAsync();
+
+        first.Events.Single().Summary = "Modified title";
+        first.Events.Clear();
+
+        Calendar second = await _cache.GetCalendarAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(second.Events, Has.Count.EqualTo(1));
+            Assert.That(second.Events.Single().Summary, Is.EqualTo("Original title"));
+            Assert.That(calendar.Events.Single().Summary, Is.EqualTo("Original title"));
+        }
+
+        await _calendarLoader.Received(1).GetCalendarAsync(Arg.Any<CancellationToken>());
+    }
+
+
+    [Test]
+    public async Task GetCalendarAsync_WhenAttendeeIsModified_PreservesCachedAttendee()
+    {
+        Calendar calendar = new();
+        CalendarEvent calendarEvent = new();
+
+        calendarEvent.Attendees.Add(new Attendee
+        {
+            CommonName = "Joanna"
+        });
+
+        calendar.Events.Add(calendarEvent);
+
+        _calendarLoader.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns(calendar);
+
+        Calendar first = await _cache.GetCalendarAsync();
+
+        first.Events.Single().Attendees.Single().CommonName = "Modified";
+
+        Calendar second = await _cache.GetCalendarAsync();
+
+        Assert.That(second.Events.Single().Attendees.Single().CommonName, Is.EqualTo("Joanna"));
+    }
+
+
+    [Test]
+    public async Task GetCalendarAsync_WhenRecurrenceRuleIsModified_PreservesCachedRecurrenceRule()
+    {
+        Calendar calendar = new();
+        CalendarEvent calendarEvent = new()
+        {
+            RecurrenceRule = new RecurrencePattern(FrequencyType.Weekly, 1)
+        };
+
+        calendar.Events.Add(calendarEvent);
+
+        _calendarLoader.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns(calendar);
+
+        Calendar first = await _cache.GetCalendarAsync();
+
+        first.Events.Single().RecurrenceRule!.Interval = 2;
+
+        Calendar second = await _cache.GetCalendarAsync();
+
+        Assert.That(second.Events.Single().RecurrenceRule!.Interval, Is.EqualTo(1));
+    }
+}
