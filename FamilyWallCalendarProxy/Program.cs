@@ -1,4 +1,5 @@
 using FamilyWallCalendarProxy.Configuration;
+using FamilyWallCalendarProxy.Services;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +13,14 @@ builder.Services
             out Uri? uri) && uri.Scheme == Uri.UriSchemeHttps,
         "FamilyWall calendar URL must be a valid HTTPS URL.")
     .ValidateOnStart();
+
+builder.Services
+    .AddHttpClient<IFamilyWallCalendarSource, FamilyWallCalendarSource>(
+        client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+        })
+    .RemoveAllLoggers();
 
 WebApplication app = builder.Build();
 
