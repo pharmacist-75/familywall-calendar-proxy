@@ -13,6 +13,7 @@ builder.Services
             out Uri? uri) && uri.Scheme == Uri.UriSchemeHttps,
         "FamilyWall calendar URL must be a valid HTTPS URL.")
     .Validate(options => options.RefreshIntervalMinutes > 0, "Refresh interval must be greater than zero.")
+    .Validate(options => options.RetryIntervalSeconds > 0, "Retry interval must be greater than zero.")
     .ValidateOnStart();
 
 builder.Services

@@ -4,13 +4,14 @@ using Microsoft.Extensions.Options;
 
 namespace FamilyWallCalendarProxy.Services;
 
-public sealed class FamilyWallCalendarCache(IFamilyWallCalendarLoader calendarLoader, IOptions<FamilyWallOptions> options, TimeProvider timeProvider) : IFamilyWallCalendarLoader
+public sealed class FamilyWallCalendarCache(IFamilyWallCalendarLoader calendarLoader, IOptions<FamilyWallOptions> options, TimeProvider timeProvider, ILogger<FamilyWallCalendarCache> logger) : IFamilyWallCalendarService
 {
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
     private readonly TimeSpan _refreshInterval = TimeSpan.FromMinutes(options.Value.RefreshIntervalMinutes);
+    private readonly TimeSpan _retryInterval = TimeSpan.FromSeconds(options.Value.RetryIntervalSeconds);
 
     private Calendar? _calendar;
-    private DateTimeOffset _lastRefresh;
+    private DateTimeOffset _nextRefresh;
 
     public async Task<Calendar> GetCalendarAsync(CancellationToken cancellationToken = default)
     {
@@ -18,17 +19,30 @@ public sealed class FamilyWallCalendarCache(IFamilyWallCalendarLoader calendarLo
 
         try
         {
-            if (_calendar is not null && timeProvider.GetUtcNow() - _lastRefresh < _refreshInterval)
+            if (_calendar is not null && timeProvider.GetUtcNow() < _nextRefresh)
             {
                 return _calendar;
             }
 
-            Calendar calendar = await calendarLoader.GetCalendarAsync(cancellationToken);
+            try
+            {
+                Calendar calendar = await calendarLoader.GetCalendarAsync(cancellationToken);
 
-            _calendar = calendar;
-            _lastRefresh = timeProvider.GetUtcNow();
+                _calendar = calendar;
+                _nextRefresh = timeProvider.GetUtcNow() + _refreshInterval;
 
-            return calendar;
+                logger.LogDebug("Calendar cache refreshed successfully.");
+
+                return calendar;
+            }
+            catch (Exception exception) when (_calendar is not null && !cancellationToken.IsCancellationRequested && exception is HttpRequestException or InvalidDataException or OperationCanceledException)
+            {
+                _nextRefresh = timeProvider.GetUtcNow() + _retryInterval;
+
+                logger.LogWarning("Calendar refresh failed ({ExceptionType}). Serving cached calendar. Retry after {RetryInterval}.", exception.GetType().Name, _retryInterval);
+
+                return _calendar;
+            }
         }
         finally
         {
