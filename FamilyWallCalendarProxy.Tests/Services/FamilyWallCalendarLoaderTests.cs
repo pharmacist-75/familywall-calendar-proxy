@@ -7,7 +7,7 @@ using System.Runtime.Serialization;
 namespace FamilyWallCalendarProxy.Tests.Services;
 
 [TestFixture]
-public sealed class FamilyWallCalendarServiceTests
+public sealed class FamilyWallCalendarLoaderTests
 {
     private const string CalendarContent = """
         BEGIN:VCALENDAR
@@ -33,7 +33,7 @@ public sealed class FamilyWallCalendarServiceTests
 
         source.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns(CalendarContent);
 
-        FamilyWallCalendarService service = new(source);
+        FamilyWallCalendarLoader service = new(source);
 
         Calendar calendar = await service.GetCalendarAsync();
 
@@ -64,7 +64,7 @@ public sealed class FamilyWallCalendarServiceTests
         IFamilyWallCalendarSource source = Substitute.For<IFamilyWallCalendarSource>();
         source.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns(content);
 
-        FamilyWallCalendarService service = new(source);
+        FamilyWallCalendarLoader service = new(source);
 
         Calendar calendar = await service.GetCalendarAsync();
 
@@ -91,7 +91,7 @@ public sealed class FamilyWallCalendarServiceTests
         IFamilyWallCalendarSource source = Substitute.For<IFamilyWallCalendarSource>();
         source.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns(content);
 
-        FamilyWallCalendarService service = new(source);
+        FamilyWallCalendarLoader service = new(source);
 
         Calendar calendar = await service.GetCalendarAsync();
 
@@ -125,7 +125,7 @@ public sealed class FamilyWallCalendarServiceTests
         IFamilyWallCalendarSource source = Substitute.For<IFamilyWallCalendarSource>();
         source.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns(content);
 
-        FamilyWallCalendarService service = new(source);
+        FamilyWallCalendarLoader service = new(source);
 
         Calendar calendar = await service.GetCalendarAsync();
 
@@ -141,7 +141,7 @@ public sealed class FamilyWallCalendarServiceTests
         IFamilyWallCalendarSource source = Substitute.For<IFamilyWallCalendarSource>();
         source.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns("Invalid calendar content");
 
-        FamilyWallCalendarService service = new(source);
+        FamilyWallCalendarLoader service = new(source);
 
         InvalidDataException? exception = Assert.ThrowsAsync<InvalidDataException>(async () => await service.GetCalendarAsync());
 
@@ -156,7 +156,7 @@ public sealed class FamilyWallCalendarServiceTests
         IFamilyWallCalendarSource source = Substitute.For<IFamilyWallCalendarSource>();
         source.GetCalendarAsync(cancellation.Token).Returns(CalendarContent);
 
-        FamilyWallCalendarService service = new(source);
+        FamilyWallCalendarLoader service = new(source);
 
         await service.GetCalendarAsync(cancellation.Token);
 
@@ -171,7 +171,7 @@ public sealed class FamilyWallCalendarServiceTests
         IFamilyWallCalendarSource source = Substitute.For<IFamilyWallCalendarSource>();
         source.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<string>(exception));
 
-        FamilyWallCalendarService service = new(source);
+        FamilyWallCalendarLoader service = new(source);
 
         HttpRequestException? result = Assert.ThrowsAsync<HttpRequestException>(async () => await service.GetCalendarAsync());
 

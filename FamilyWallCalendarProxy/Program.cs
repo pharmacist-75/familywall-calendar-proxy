@@ -23,7 +23,7 @@ builder.Services
         })
     .RemoveAllLoggers();
 
-builder.Services.AddTransient<IFamilyWallCalendarService, FamilyWallCalendarService>();
+builder.Services.AddTransient<IFamilyWallCalendarLoader, FamilyWallCalendarLoader>();
 
 WebApplication app = builder.Build();
 

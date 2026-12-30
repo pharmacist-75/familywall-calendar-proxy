@@ -3,7 +3,7 @@ using Ical.Net;
 
 namespace FamilyWallCalendarProxy.Services;
 
-public sealed class FamilyWallCalendarService(IFamilyWallCalendarSource calendarSource) : IFamilyWallCalendarService
+public sealed class FamilyWallCalendarLoader(IFamilyWallCalendarSource calendarSource) : IFamilyWallCalendarLoader
 {
     public async Task<Calendar> GetCalendarAsync(CancellationToken cancellationToken = default)
     {
