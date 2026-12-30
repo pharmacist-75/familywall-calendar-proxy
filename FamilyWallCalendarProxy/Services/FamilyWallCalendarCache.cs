@@ -21,7 +21,7 @@ public sealed class FamilyWallCalendarCache(IFamilyWallCalendarLoader calendarLo
         {
             if (_calendar is not null && timeProvider.GetUtcNow() < _nextRefresh)
             {
-                return _calendar;
+                return CopyCalendar(_calendar);
             }
 
             try
@@ -33,7 +33,7 @@ public sealed class FamilyWallCalendarCache(IFamilyWallCalendarLoader calendarLo
 
                 logger.LogDebug("Calendar cache refreshed successfully.");
 
-                return calendar;
+                return CopyCalendar(calendar);
             }
             catch (Exception exception) when (_calendar is not null && !cancellationToken.IsCancellationRequested && exception is HttpRequestException or InvalidDataException or OperationCanceledException)
             {
@@ -41,12 +41,17 @@ public sealed class FamilyWallCalendarCache(IFamilyWallCalendarLoader calendarLo
 
                 logger.LogWarning("Calendar refresh failed ({ExceptionType}). Serving cached calendar. Retry after {RetryInterval}.", exception.GetType().Name, _retryInterval);
 
-                return _calendar;
+                return CopyCalendar(_calendar); ;
             }
         }
         finally
         {
             _refreshLock.Release();
         }
+    }
+
+    private static Calendar CopyCalendar(Calendar calendar)
+    {
+        return calendar.Copy<Calendar>() ?? throw new InvalidOperationException("Failed to copy calendar.");
     }
 }
