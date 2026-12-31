@@ -18,13 +18,17 @@ FamilyWall Calendar Proxy aims to bridge this gap by processing the original cal
 - Validate configuration at application startup.
 - Handle HTTP and calendar parsing errors.
 - Support cancellation of calendar requests.
+- In-memory calendar caching with configurable refresh interval
+- Thread-safe calendar refresh
+- Fallback to the last successfully loaded calendar on refresh failures
+- Configurable retry interval after failed refreshes
+- Protection against modifications of cached calendar data
 
 ## Planned Features
 
 - Provide individual calendar feeds for each family member.
 - Provide a combined calendar with attendee names included in event titles.
-- Cache calendar data to minimize requests to FamilyWall.
-- Support configurable refresh intervals and family member mappings.
+- Support family member mappings.
 - Integrate with Home Assistant through its native Remote Calendar integration.
 - Support self-hosted deployment using Docker.
 
@@ -75,6 +79,20 @@ FamilyWall__CalendarUrl
 The calendar URL must be a valid HTTPS URL.
 
 Never commit the actual calendar URL to source control.
+### Cache configuration
+
+The calendar cache uses the following default settings:
+
+| Environment variable | Default | Description |
+|---|---:|---|
+| `FamilyWall__RefreshIntervalMinutes` | 15 | Calendar cache refresh interval in minutes. |
+| `FamilyWall__RetryIntervalSeconds` | 60 | Retry interval after a failed calendar refresh in seconds. |
+
+Both environment variables are optional and can be used to override the default settings in Docker deployments.
+
+The calendar is refreshed on demand when the refresh interval has elapsed. If a refresh fails, the last successfully loaded calendar is served until the next refresh attempt succeeds.
+
+Both configuration values must be greater than zero.
 
 ### Build and Test
 
