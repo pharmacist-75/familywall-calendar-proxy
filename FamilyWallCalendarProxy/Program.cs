@@ -17,13 +17,13 @@ builder.Services
     .ValidateOnStart();
 
 builder.Services
-    .AddHttpClient<IFamilyWallCalendarSource, FamilyWallCalendarSource>(
-        client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(30);
-        })
+    .AddHttpClient(FamilyWallCalendarSource.HttpClientName, client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(30);
+    })
     .RemoveAllLoggers();
 
+builder.Services.AddSingleton<IFamilyWallCalendarSource, FamilyWallCalendarSource>();
 builder.Services.AddTransient<IFamilyWallCalendarLoader, FamilyWallCalendarLoader>();
 
 WebApplication app = builder.Build();

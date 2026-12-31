@@ -1,8 +1,9 @@
-﻿using System.Net;
-using FamilyWallCalendarProxy.Configuration;
+﻿using FamilyWallCalendarProxy.Configuration;
 using FamilyWallCalendarProxy.Services;
 using FamilyWallCalendarProxy.Tests.Helpers;
 using Microsoft.Extensions.Options;
+using NSubstitute;
+using System.Net;
 
 namespace FamilyWallCalendarProxy.Tests.Services;
 
@@ -22,9 +23,7 @@ public sealed class FamilyWallCalendarSourceTests
                 Content = new StringContent(CalendarContent)
             }));
 
-        using HttpClient client = new(handler);
-
-        FamilyWallCalendarSource source = CreateSource(client);
+        FamilyWallCalendarSource source = CreateSource(handler);
 
         string result = await source.GetCalendarAsync();
 
@@ -47,9 +46,7 @@ public sealed class FamilyWallCalendarSourceTests
                 });
         });
 
-        using HttpClient client = new(handler);
-
-        FamilyWallCalendarSource source = CreateSource(client);
+        FamilyWallCalendarSource source = CreateSource(handler);
 
         await source.GetCalendarAsync();
 
@@ -61,9 +58,7 @@ public sealed class FamilyWallCalendarSourceTests
     {
         using StubHttpMessageHandler handler = new((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)));
 
-        using HttpClient client = new(handler);
-
-        FamilyWallCalendarSource source = CreateSource(client);
+        FamilyWallCalendarSource source = CreateSource(handler);
 
         Assert.ThrowsAsync<HttpRequestException>(async () => await source.GetCalendarAsync());
     }
@@ -73,23 +68,25 @@ public sealed class FamilyWallCalendarSourceTests
     {
         using StubHttpMessageHandler handler = new((_, token) => Task.FromCanceled<HttpResponseMessage>(token));
 
-        using HttpClient client = new(handler);
         using CancellationTokenSource cancellation = new();
 
-        FamilyWallCalendarSource source = CreateSource(client);
+        FamilyWallCalendarSource source = CreateSource(handler);
 
         cancellation.Cancel();
 
         Assert.CatchAsync<OperationCanceledException>(async () => await source.GetCalendarAsync(cancellation.Token));
     }
 
-    private static FamilyWallCalendarSource CreateSource(HttpClient client)
+    private static FamilyWallCalendarSource CreateSource(HttpMessageHandler handler)
     {
         FamilyWallOptions options = new()
         {
             CalendarUrl = CalendarUrl
         };
 
-        return new(client, Options.Create(options));
+        IHttpClientFactory httpClientFactory = Substitute.For<IHttpClientFactory>();
+        httpClientFactory.CreateClient(FamilyWallCalendarSource.HttpClientName).Returns(_ => new HttpClient(handler, disposeHandler: false));
+
+        return new(httpClientFactory, Options.Create(options));
     }
 }
