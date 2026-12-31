@@ -1,5 +1,9 @@
 Unreleased
 
+0.2.0 - 2026-12-31
+
+PR2 Add calendar caching with fallback and retry handling
+
 0.1.0 - 2026-12-30
 
 PR1 Add FamilyWall calendar source and parsing
