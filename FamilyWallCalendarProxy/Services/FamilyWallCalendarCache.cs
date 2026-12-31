@@ -21,6 +21,7 @@ public sealed class FamilyWallCalendarCache(IFamilyWallCalendarLoader calendarLo
         {
             if (_calendar is not null && timeProvider.GetUtcNow() < _nextRefresh)
             {
+                logger.LogDebug("Serving cached calendar.");
                 return CopyCalendar(_calendar);
             }
 

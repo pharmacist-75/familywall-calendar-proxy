@@ -23,8 +23,10 @@ builder.Services
     })
     .RemoveAllLoggers();
 
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IFamilyWallCalendarSource, FamilyWallCalendarSource>();
-builder.Services.AddTransient<IFamilyWallCalendarLoader, FamilyWallCalendarLoader>();
+builder.Services.AddSingleton<IFamilyWallCalendarLoader, FamilyWallCalendarLoader>();
+builder.Services.AddSingleton<IFamilyWallCalendarService, FamilyWallCalendarCache>();
 
 WebApplication app = builder.Build();
 
