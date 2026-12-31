@@ -3,10 +3,14 @@ using Microsoft.Extensions.Options;
 
 namespace FamilyWallCalendarProxy.Services;
 
-public sealed class FamilyWallCalendarSource(HttpClient httpClient, IOptions<FamilyWallOptions> options) : IFamilyWallCalendarSource
+public sealed class FamilyWallCalendarSource(IHttpClientFactory httpClientFactory, IOptions<FamilyWallOptions> options) : IFamilyWallCalendarSource
 {
-    public Task<string> GetCalendarAsync(CancellationToken cancellationToken = default)
+    public const string HttpClientName = "FamilyWall";
+
+    public async Task<string> GetCalendarAsync(CancellationToken cancellationToken = default)
     {
-        return httpClient.GetStringAsync(options.Value.CalendarUrl, cancellationToken);
+        using HttpClient httpClient = httpClientFactory.CreateClient(HttpClientName);
+
+        return await httpClient.GetStringAsync(options.Value.CalendarUrl, cancellationToken);
     }
 }
