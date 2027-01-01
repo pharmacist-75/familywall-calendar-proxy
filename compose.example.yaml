@@ -1,0 +1,10 @@
+services:
+  familywall-calendar-proxy:
+    image: ghcr.io/pharmacist-75/familywall-calendar-proxy:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      FamilyWall__CalendarUrl: "${FAMILYWALL_CALENDAR_URL:?Calendar URL required}"
+      FamilyWall__RefreshIntervalMinutes: "15"
+      FamilyWall__RetryIntervalSeconds: "60"
