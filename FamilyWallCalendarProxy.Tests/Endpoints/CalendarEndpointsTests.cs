@@ -159,4 +159,66 @@ public sealed class CalendarEndpointsTests
             END:VCALENDAR
             """)!;
     }
+
+    [TestCase("/calendar.ics")]
+    [TestCase("/calendar/Lena.ics")]
+    public async Task GetCalendar_WhenFamilyWallIsUnavailable_ReturnsServiceUnavailable(string path)
+    {
+        _calendarService.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<Calendar>(new HttpRequestException("FamilyWall is unavailable.")));
+
+        using HttpResponseMessage response = await _client.GetAsync(path);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
+    }
+
+    [Test]
+    public async Task GetCalendar_WhenFamilyWallRequestTimesOut_ReturnsServiceUnavailable()
+    {
+        _calendarService.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<Calendar>(new TaskCanceledException("Request timed out.")));
+
+        using HttpResponseMessage response = await _client.GetAsync("/calendar.ics");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
+    }
+
+    [Test]
+    public async Task GetCalendar_WithInvalidCalendarData_ReturnsBadGateway()
+    {
+        _calendarService.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<Calendar>(new InvalidDataException("Invalid calendar data.")));
+
+        using HttpResponseMessage response = await _client.GetAsync("/calendar.ics");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadGateway));
+    }
+
+    [Test]
+    public async Task GetCalendar_WithUnexpectedException_ReturnsInternalServerError()
+    {
+        _calendarService.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<Calendar>(new InvalidOperationException("Unexpected error.")));
+
+        using HttpResponseMessage response = await _client.GetAsync("/calendar.ics");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.InternalServerError));
+    }
+
+    [Test]
+    public async Task GetCalendar_WithExceptionContainingSensitiveData_DoesNotExposeSensitiveData()
+    {
+        const string sensitiveUrl = "https://example.com/calendar.ics?token=secret-token";
+
+        _calendarService.GetCalendarAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<Calendar>(new HttpRequestException(sensitiveUrl)));
+
+        using HttpResponseMessage response = await _client.GetAsync("/calendar.ics");
+
+        string content = await response.Content.ReadAsStringAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
+            Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/problem+json"));
+            Assert.That(content, Does.Contain("FamilyWall calendar is unavailable."));
+            Assert.That(content, Does.Not.Contain(sensitiveUrl));
+            Assert.That(content, Does.Not.Contain("secret-token"));
+        }
+    }
 }

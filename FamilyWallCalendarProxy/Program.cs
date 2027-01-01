@@ -33,7 +33,12 @@ builder.Services.AddSingleton<ICalendarFilter, CalendarFilter>();
 builder.Services.AddSingleton<ICalendarTitleEnricher, CalendarTitleEnricher>();
 builder.Services.AddSingleton<ICalendarSerializer, CalendarSerializer>();
 
+builder.Services.AddExceptionHandler<CalendarExceptionHandler>();
+builder.Services.AddProblemDetails();
+
 WebApplication app = builder.Build();
+
+app.UseExceptionHandler();
 
 app.MapCalendarEndpoints();
 
