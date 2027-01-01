@@ -27,6 +27,9 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IFamilyWallCalendarSource, FamilyWallCalendarSource>();
 builder.Services.AddSingleton<IFamilyWallCalendarLoader, FamilyWallCalendarLoader>();
 builder.Services.AddSingleton<IFamilyWallCalendarService, FamilyWallCalendarCache>();
+builder.Services.AddSingleton<ICalendarParticipantResolver, CalendarParticipantResolver>();
+builder.Services.AddSingleton<ICalendarFilter, CalendarFilter>();
+builder.Services.AddSingleton<ICalendarTitleEnricher, CalendarTitleEnricher>();
 
 WebApplication app = builder.Build();
 
