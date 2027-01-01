@@ -23,11 +23,15 @@ FamilyWall Calendar Proxy aims to bridge this gap by processing the original cal
 - Fallback to the last successfully loaded calendar on refresh failures
 - Configurable retry interval after failed refreshes
 - Protection against modifications of cached calendar data
+- Participant resolution based on iCalendar attendees and organizer
+- Participant-based calendar filtering
+- Case-insensitive participant matching
+- Participant names appended to event titles in the combined family calendar
+- Preservation of calendar metadata, time zone definitions and recurrence rules
 
 ## Planned Features
 
-- Provide individual calendar feeds for each family member.
-- Provide a combined calendar with attendee names included in event titles.
+- Expose individual and combined iCalendar feeds via HTTP endpoints.
 - Support family member mappings.
 - Integrate with Home Assistant through its native Remote Calendar integration.
 - Support self-hosted deployment using Docker.
@@ -79,6 +83,7 @@ FamilyWall__CalendarUrl
 The calendar URL must be a valid HTTPS URL.
 
 Never commit the actual calendar URL to source control.
+
 ### Cache configuration
 
 The calendar cache uses the following default settings:
@@ -93,6 +98,26 @@ Both environment variables are optional and can be used to override the default 
 The calendar is refreshed on demand when the refresh interval has elapsed. If a refresh fails, the last successfully loaded calendar is served until the next refresh attempt succeeds.
 
 Both configuration values must be greater than zero.
+
+### Known limitations
+
+- FamilyWall may omit participants without an assigned email address from the iCalendar export. Assigning an email address to each family member resolves this issue in the tested setup.
+- Recurrence exceptions with different participant assignments are not explicitly handled.
+
+### Participant assignment
+
+Participants are determined using the following rules:
+
+- If attendees are available, the event is assigned to all named attendees.
+- If no valid attendee names are available, the organizer is used as a fallback.
+- Events without participant information are only included in the combined family calendar.
+
+The combined family calendar includes participant names in event titles, for example:
+
+- Dentist [Lena]
+- Kindergarten festival [Daniel, Emilia]
+
+Events without assigned participants retain their original titles.
 
 ### Build and Test
 
