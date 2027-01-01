@@ -1,4 +1,5 @@
 using FamilyWallCalendarProxy.Configuration;
+using FamilyWallCalendarProxy.Endpoints;
 using FamilyWallCalendarProxy.Services;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
@@ -30,9 +31,12 @@ builder.Services.AddSingleton<IFamilyWallCalendarService, FamilyWallCalendarCach
 builder.Services.AddSingleton<ICalendarParticipantResolver, CalendarParticipantResolver>();
 builder.Services.AddSingleton<ICalendarFilter, CalendarFilter>();
 builder.Services.AddSingleton<ICalendarTitleEnricher, CalendarTitleEnricher>();
+builder.Services.AddSingleton<ICalendarSerializer, CalendarSerializer>();
 
 WebApplication app = builder.Build();
 
-app.MapGet("/", () => "Hello World!");
+app.MapCalendarEndpoints();
 
 app.Run();
+
+public partial class Program;
