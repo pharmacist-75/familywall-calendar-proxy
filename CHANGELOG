@@ -1,5 +1,9 @@
 Unreleased
 
+0.3.0 - 2027-01-01
+
+PR3 Add participant-based calendar filtering and title enrichment
+
 0.2.0 - 2026-12-31
 
 PR2 Add calendar caching with fallback and retry handling
