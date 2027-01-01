@@ -1,5 +1,9 @@
 Unreleased
 
+0.4.0 - 2027-01-01
+
+PR4 Add HTTP calendar endpoints and centralized error handling
+
 0.3.0 - 2027-01-01
 
 PR3 Add participant-based calendar filtering and title enrichment

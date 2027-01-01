@@ -28,11 +28,12 @@ FamilyWall Calendar Proxy aims to bridge this gap by processing the original cal
 - Case-insensitive participant matching
 - Participant names appended to event titles in the combined family calendar
 - Preservation of calendar metadata, time zone definitions and recurrence rules
+- iCalendar serialization
+- HTTP endpoints for combined and individual calendar feeds
+- Centralized HTTP error handling
 
 ## Planned Features
 
-- Expose individual and combined iCalendar feeds via HTTP endpoints.
-- Support family member mappings.
 - Integrate with Home Assistant through its native Remote Calendar integration.
 - Support self-hosted deployment using Docker.
 
@@ -131,6 +132,30 @@ dotnet test
 ```shell
 dotnet run --project FamilyWallCalendarProxy
 ```
+
+## Calendar Endpoints
+
+| Endpoint | Description |
+| --- | --- |
+| `/calendar.ics` | Combined calendar with participant names appended to event titles |
+| `/calendar/{participant}.ics` | Individual calendar with original event titles |
+
+Participant names are matched case-insensitively.
+Unknown participants receive a valid, empty calendar.
+
+### HTTP Status Codes
+
+| Status Code | Description |
+| --- | --- |
+| 200 | Calendar successfully returned, including cached fallback data |
+| 502 | Invalid calendar data received from FamilyWall |
+| 503 | FamilyWall unavailable or request timed out |
+| 500 | Unexpected internal error |
+
+### Security
+
+Calendar endpoints are currently unauthenticated.
+Deploy the proxy only within a trusted private network.
 
 ## Privacy
 
