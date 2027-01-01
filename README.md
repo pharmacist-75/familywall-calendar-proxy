@@ -10,14 +10,14 @@ FamilyWall Calendar Proxy aims to bridge this gap by processing the original cal
 
 ## Implemented Features
 
-- Retrieve calendar events from FamilyWall's iCalendar feed.
-- Parse iCalendar data using Ical.Net.
-- Extract event attendees and organizers.
-- Preserve calendar event data, including recurrence rules.
-- Support secure configuration of the calendar source URL.
-- Validate configuration at application startup.
-- Handle HTTP and calendar parsing errors.
-- Support cancellation of calendar requests.
+- Retrieve calendar events from FamilyWall's iCalendar feed
+- Parse iCalendar data using Ical.Net
+- Extract event attendees and organizers
+- Preserve calendar event data, including recurrence rules
+- Support secure configuration of the calendar source URL
+- Validate configuration at application startup
+- Handle HTTP and calendar parsing errors
+- Support cancellation of calendar requests
 - In-memory calendar caching with configurable refresh interval
 - Thread-safe calendar refresh
 - Fallback to the last successfully loaded calendar on refresh failures
@@ -31,11 +31,14 @@ FamilyWall Calendar Proxy aims to bridge this gap by processing the original cal
 - iCalendar serialization
 - HTTP endpoints for combined and individual calendar feeds
 - Centralized HTTP error handling
+- Multi-stage Docker build with non-root execution
+- Docker Compose deployment
+- Automated Docker image publishing to GitHub Container Registry
+- Support for AMD64 and ARM64 architectures
 
 ## Planned Features
 
 - Integrate with Home Assistant through its native Remote Calendar integration.
-- Support self-hosted deployment using Docker.
 
 ## Architecture
 
@@ -56,7 +59,8 @@ flowchart TD
 - Ical.Net
 - NUnit
 - NSubstitute
-- Docker (planned)
+- Docker
+- GitHub Actions
 
 ## Local Development
 
@@ -100,12 +104,12 @@ The calendar is refreshed on demand when the refresh interval has elapsed. If a 
 
 Both configuration values must be greater than zero.
 
-### Known limitations
+## Known limitations
 
 - FamilyWall may omit participants without an assigned email address from the iCalendar export. Assigning an email address to each family member resolves this issue in the tested setup.
 - Recurrence exceptions with different participant assignments are not explicitly handled.
 
-### Participant assignment
+## Participant assignment
 
 Participants are determined using the following rules:
 
@@ -152,10 +156,47 @@ Unknown participants receive a valid, empty calendar.
 | 503 | FamilyWall unavailable or request timed out |
 | 500 | Unexpected internal error |
 
+## Docker Deployment
+
+Prebuilt Docker images are published to the GitHub Container Registry:
+
+`ghcr.io/pharmacist-75/familywall-calendar-proxy`
+
+### Docker Compose
+
+1. Copy `compose.example.yaml` to `compose.yaml`.
+2. Copy `.env.example` to `.env`.
+3. Set `FAMILYWALL_CALENDAR_URL` in `.env`.
+4. Start the container:
+
+   `docker compose up -d`
+
+The calendar feeds are available at:
+
+- `http://localhost:8080/calendar.ics`
+- `http://localhost:8080/calendar/{participant}.ics`
+
+By default, the container port is bound to localhost. Adjust the network configuration if access from another host or container is required.
+
+### Image Tags
+
+- `latest` – latest published version
+- `0.5` – latest patch release of version 0.5
+- `0.5.0` – specific release
+
+Images are available for AMD64 and ARM64.
+
+### Updating
+
+`docker compose pull`
+
+`docker compose up -d`
+
 ### Security
 
-Calendar endpoints are currently unauthenticated.
-Deploy the proxy only within a trusted private network.
+The FamilyWall calendar URL contains sensitive access information. Never commit the `.env` file to source control.
+
+Calendar endpoints are unauthenticated and should only be accessible within a trusted private network.
 
 ## Privacy
 
@@ -165,11 +206,13 @@ FamilyWall calendar subscription URLs should be treated as confidential credenti
 
 ## Project Status
 
-This project is currently in early development.
+The core calendar proxy functionality has been implemented and verified against an actual FamilyWall calendar feed.
 
-Calendar retrieval and parsing have been implemented and verified against an actual FamilyWall calendar feed.
+Calendar caching, participant-based filtering, title enrichment and HTTP endpoints are fully implemented.
 
-Enhanced calendar feeds, caching and Home Assistant integration are not yet available.
+Docker deployment is supported.
+
+Integration with Home Assistant is the next planned milestone.
 
 ## License
 
